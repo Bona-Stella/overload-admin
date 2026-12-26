@@ -1,10 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-const target =
-  process.env.OVERLOAD_ADMIN_API_TARGET || "http://127.0.0.1:15190";
+import { reviewLogin } from "./scripts/review-login";
+const reviewTarget = "http://127.0.0.1:15190";
+const target = process.env.OVERLOAD_ADMIN_API_TARGET || reviewTarget;
 const proxy = { "/api/v1/admin": { target, changeOrigin: false } };
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), target === reviewTarget && reviewLogin()],
   server: { proxy },
   preview: { proxy },
   define: {

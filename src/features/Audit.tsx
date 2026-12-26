@@ -20,6 +20,7 @@ const actionLabels: Record<string, string> = {
   DASHBOARD_READ: "대시보드 조회",
   DEMO_RESET: "DEMO 초기화",
   INQUIRY_CONTACT_READ: "문의 답변 주소 조회",
+  INQUIRY_DELETE: "문의 삭제",
   INQUIRY_LIST: "문의 목록 조회",
   INQUIRY_LIST_ACCESS: "문의 목록 열람",
   INQUIRY_READ: "문의 상세 조회",

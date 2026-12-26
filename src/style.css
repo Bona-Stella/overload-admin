@@ -692,6 +692,49 @@ textarea {
 .inquiry-status {
   margin-left: auto;
 }
+.selection-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  min-height: 48px;
+  padding: 6px 17px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 12px;
+}
+.selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  cursor: pointer;
+}
+.check input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: inherit;
+}
+.inquiry-kind {
+  white-space: nowrap;
+}
+.inquiry-cell {
+  display: flex;
+  align-items: center;
+}
+.inquiry-cell .check {
+  flex: none;
+  margin-left: -17px;
+  padding: 0 10px 0 17px;
+}
 .inquiry-excerpt {
   display: -webkit-box;
   max-width: 420px;

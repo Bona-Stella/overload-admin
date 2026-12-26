@@ -11,6 +11,7 @@ import {
 } from "../api";
 import {
   Badge,
+  Dialog,
   ErrorLine,
   Empty,
   Pager,
@@ -53,8 +54,15 @@ export function Inquiries({
   const [page, setPage] = useState<Page<InquiryItem> | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState("");
+  const [deleting, setDeleting] = useState(false);
   useEffect(() => {
-    if (detailId) return;
+    if (detailId) {
+      setError("");
+      setFeedback("");
+      return;
+    }
     let active = true;
     setBusy(true);
     api<Page<InquiryItem>>(
@@ -68,8 +76,10 @@ export function Inquiries({
     )
       .then((result) => {
         if (!active) return;
-        setPage(result);
-        setError("");
+        const last = Math.max(0, Math.ceil(result.total / result.size) - 1);
+        // The selection just handled may have been the whole last page.
+        if (filter.page > last) setFilter({ ...filter, page: last });
+        else setPage(result);
       })
       .catch((e) => {
         if (!active) return;
@@ -83,6 +93,42 @@ export function Inquiries({
       active = false;
     };
   }, [detailId, filter]);
+
+  const chosen =
+    page?.items.filter((item) => selected.includes(item.id)) ?? [];
+  const unfinished = chosen.filter((item) => item.status !== "DONE").length;
+  function show(next: typeof filter) {
+    setSelected([]);
+    setFeedback("");
+    setError("");
+    setFilter(next);
+  }
+  async function handle(value?: "IN_PROGRESS" | "DONE") {
+    const items = chosen.map(({ id, status }) => ({ id, expected: status }));
+    setBusy(true);
+    setError("");
+    setFeedback("");
+    try {
+      const { count } = value
+        ? await api<{ count: number }>("/inquiries/status", "PUT", {
+            items,
+            value,
+          })
+        : await api<{ count: number }>("/inquiries", "DELETE", { items });
+      setSelected([]);
+      setFeedback(
+        value
+          ? `${count}건을 ${value === "DONE" ? "완료로" : "처리 중으로"} 변경했습니다.`
+          : `${count}건을 삭제했습니다.`,
+      );
+    } catch (e) {
+      setError(message(e));
+    } finally {
+      setDeleting(false);
+      // Reload after a failure too: another operator may have changed the list.
+      setFilter({ ...filter });
+    }
+  }
 
   if (detailId)
     return (
@@ -107,7 +153,7 @@ export function Inquiries({
             aria-pressed={filter.kind === kind}
             onClick={() => {
               setPage(null);
-              setFilter({ ...filter, kind, page: 0 });
+              show({ ...filter, kind, page: 0 });
             }}
           >
             {name}
@@ -124,7 +170,7 @@ export function Inquiries({
             <Select
               label="상태"
               value={filter.status}
-              onChange={(status) => setFilter({ ...filter, status, page: 0 })}
+              onChange={(status) => show({ ...filter, status, page: 0 })}
               options={{
                 "": "전체",
                 OPEN: "미완료",
@@ -134,6 +180,58 @@ export function Inquiries({
               }}
             />
           </div>
+        </div>
+        <div className="selection-bar">
+          <label className="check">
+            <input
+              type="checkbox"
+              disabled={busy || !page?.items.length}
+              checked={chosen.length > 0 && chosen.length === page?.items.length}
+              ref={(box) => {
+                if (box)
+                  box.indeterminate =
+                    chosen.length > 0 && chosen.length < page!.items.length;
+              }}
+              onChange={(e) =>
+                setSelected(
+                  e.target.checked && page
+                    ? page.items.map((item) => item.id)
+                    : [],
+                )
+              }
+            />
+            이 페이지 전체 선택
+          </label>
+          <span role="status">
+            {chosen.length ? chosen.length + "건 선택" : feedback}
+          </span>
+          {chosen.length > 0 && (
+            <div className="selection-actions">
+              <button
+                className="compact"
+                disabled={
+                  busy || chosen.every((item) => item.status === "IN_PROGRESS")
+                }
+                onClick={() => void handle("IN_PROGRESS")}
+              >
+                처리 중으로 변경
+              </button>
+              <button
+                className="compact"
+                disabled={busy || !unfinished}
+                onClick={() => void handle("DONE")}
+              >
+                완료로 변경
+              </button>
+              <button
+                className="compact danger"
+                disabled={busy}
+                onClick={() => setDeleting(true)}
+              >
+                삭제
+              </button>
+            </div>
+          )}
         </div>
         <div className="table-scroll" aria-busy={busy}>
           <table className="responsive-table">
@@ -151,14 +249,33 @@ export function Inquiries({
               {page?.items.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <button
-                      className="member-link"
-                      onClick={() => navigate("/inquiries/" + item.id)}
-                    >
-                      <span className="inquiry-excerpt">{item.excerpt}</span>
-                    </button>
+                    <div className="inquiry-cell">
+                      <label className="check">
+                        <input
+                          type="checkbox"
+                          aria-label={"선택: " + item.excerpt}
+                          disabled={busy}
+                          checked={selected.includes(item.id)}
+                          onChange={(e) =>
+                            setSelected(
+                              e.target.checked
+                                ? [...selected, item.id]
+                                : selected.filter((id) => id !== item.id),
+                            )
+                          }
+                        />
+                      </label>
+                      <button
+                        className="member-link"
+                        onClick={() => navigate("/inquiries/" + item.id)}
+                      >
+                        <span className="inquiry-excerpt">{item.excerpt}</span>
+                      </button>
+                    </div>
                   </td>
-                  <td data-label="유형">{kinds[item.kind]}</td>
+                  <td data-label="유형" className="inquiry-kind">
+                    {kinds[item.kind]}
+                  </td>
                   <td data-label="상태">
                     <Badge value={item.status} />
                   </td>
@@ -182,10 +299,32 @@ export function Inquiries({
         {page && (
           <Pager
             page={page}
-            change={(next) => setFilter({ ...filter, page: next })}
+            change={(next) => show({ ...filter, page: next })}
           />
         )}
       </div>
+      {deleting && (
+        <Dialog title="문의 삭제" close={() => !busy && setDeleting(false)}>
+          <p>선택한 문의 {chosen.length}건을 삭제합니다.</p>
+          <p className="error">
+            삭제한 문의는 되돌릴 수 없습니다.
+            {unfinished > 0 &&
+              ` 완료하지 않은 문의 ${unfinished}건이 포함되어 있습니다.`}
+          </p>
+          <div className="actions">
+            <button disabled={busy} onClick={() => setDeleting(false)}>
+              취소
+            </button>
+            <button
+              className="danger"
+              disabled={busy}
+              onClick={() => void handle()}
+            >
+              {chosen.length}건 삭제
+            </button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }
@@ -316,7 +455,7 @@ function InquiryDetail({
                     <dt key={key}>{name}</dt>,
                     <dd key={key + "-value"}>
                       {key === "occurredAt"
-                        ? formatTime(String(inquiry.error?.[key]))
+                        ? formatTime(String(inquiry.error?.[key]), "medium")
                         : inquiry.error?.[key]}
                     </dd>,
                   ])}

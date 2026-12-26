@@ -31,13 +31,15 @@ Spring 준비 후 별도 터미널에서 DEMO 비웹 워커를 실행하고 ADMI
 npm run preview
 ```
 
-처음 실행하는 경우 `ADMIN_REVIEW_READY` 메시지까지 기다린다. 관리자 URL을 열고 검수 관리자 이메일로 인증번호를 요청한다. 세 번째 터미널에서 테스트 메일함의 마지막 관리자 메시지를 확인한다.
+처음 실행하는 경우 `ADMIN_REVIEW_READY` 메시지까지 기다린다. 관리자 URL을 열고 화면 아래의 **검수 계정으로 로그인**을 누른다. 인증번호 요청과 입력이 자동으로 끝나고 발급 제한에 걸리지 않는다. 이 버튼은 `npm run preview`가 로컬 API(15190)를 쓸 때만 화면에 붙으며 `dist/`에는 들어가지 않는다([scripts/review-login.ts](scripts/review-login.ts)).
+
+인증번호 입력을 직접 검수하려면 검수 관리자 이메일로 인증번호를 요청한다. 세 번째 터미널에서 테스트 메일함의 마지막 관리자 메시지를 확인한다.
 
 ```powershell
 Get-Content .review/mailbox.txt | Where-Object { $_ -like 'admin-review@example.invalid *' } | Select-Object -Last 1
 ```
 
-발급된 6자리 인증번호를 로그인 화면에 입력한다. 메일함은 로컬 파일이며 실제 메일은 전송되지 않는다. 서버의 OTP 발급 제한이 적용된다. 일반 회원과 공지 테스트는 `node scripts/smoke-review.mjs`로 실행할 수 있다. 합성 데이터의 변경 이력과 작성한 검수 공지는 보존된다. `node scripts/browser-review.mjs --demo`는 PC·390px 브라우저와 실제 DEMO 요청 처리까지 검사한다. 자동 검사는 OTP 발급 제한을 적용하므로 연속 실행은 잠시 간격을 두고 수행한다.
+발급된 6자리 인증번호를 로그인 화면에 입력한다. 이 과정은 로그인 자체를 검수할 때만 필요하다. 메일함은 로컬 파일이며 실제 메일은 전송되지 않는다. 서버의 OTP 발급 제한이 적용된다. 일반 회원과 공지 테스트는 `node scripts/smoke-review.mjs`로 실행할 수 있다. 합성 데이터의 변경 이력과 작성한 검수 공지는 보존된다. `node scripts/browser-review.mjs --demo`는 PC·390px 브라우저와 실제 DEMO 요청 처리까지 검사한다. 자동 검사는 OTP 발급 제한을 적용하므로 연속 실행은 잠시 간격을 두고 수행한다.
 
 종료할 때 각각의 실행 터미널에서 Ctrl+C로 관리자 프론트, Spring, DEMO 워커를 중지한다. DB 보존 상태에서 중지하려면 `docker stop overload-admin-review`를 실행한다. 이후 동일한 실행 명령으로 기존 DB·키를 사용해 다시 시작한다. `.review/`의 설정·메일함은 비공개 로컬 상태이며 Git에 포함하지 않는다.
 

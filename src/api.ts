@@ -138,11 +138,14 @@ export const roleText = {
   ADMIN: "관리자",
   SUPER_ADMIN: "최고 관리자",
 };
-export const formatTime = (value: string | null | undefined) =>
+export const formatTime = (
+  value: string | null | undefined,
+  timeStyle: "short" | "medium" = "short",
+) =>
   value
     ? new Intl.DateTimeFormat("ko-KR", {
         dateStyle: "medium",
-        timeStyle: "short",
+        timeStyle,
         timeZone: "Asia/Seoul",
       }).format(new Date(value))
     : "확인 불가";
