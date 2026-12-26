@@ -24,6 +24,9 @@ const states: Record<string, string> = {
   SCHEDULED: "게시 예정",
   PUBLISHED: "게시 중",
   STOPPED: "게시 중단",
+  RECEIVED: "접수",
+  IN_PROGRESS: "처리 중",
+  DONE: "완료",
 };
 export function PageHeading({
   title,

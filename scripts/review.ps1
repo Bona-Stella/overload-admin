@@ -1,5 +1,11 @@
-param([switch]$Worker)
+param(
+    # Checkout that owns the reviewed server code. Other checkouts may belong to parallel work.
+    [Parameter(Mandatory)][string]$Server,
+    [switch]$Worker
+)
 $ErrorActionPreference = 'Stop'
+$Server = (Resolve-Path -LiteralPath $Server).Path
+if (!(Test-Path -LiteralPath (Join-Path $Server 'gradlew.bat'))) { throw 'Server must be an overload-server checkout' }
 $directory = Join-Path $PSScriptRoot '..\.review'
 New-Item -ItemType Directory -Force $directory | Out-Null
 $directory = (Resolve-Path $directory).Path
@@ -32,7 +38,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Isolated database did not become ready' }
 $env:ADMIN_BOOTSTRAP_JDBC_URL = 'jdbc:postgresql://127.0.0.1:15490/overload_admin_review'
 $env:ADMIN_BOOTSTRAP_DB_USER = 'overload_admin_review'
 $env:ADMIN_BOOTSTRAP_DB_PASSWORD = $password
-$server = (Resolve-Path (Join-Path $PSScriptRoot '..\..\overload-server')).Path
 if (!$Worker) {
     try {
         $policy=Invoke-RestMethod 'http://127.0.0.1:4175/api/v1/app-version' -TimeoutSec 3
@@ -45,7 +50,7 @@ if (!$Worker) {
     }
 }
 $task=if ($Worker) { 'adminReviewDemoWorker' } else { 'adminReview' }
-Push-Location $server
+Push-Location $Server
 try {
     & .\gradlew.bat $task --offline --console=plain ("--args=" + [char]34 + $directory + [char]34)
 } finally {

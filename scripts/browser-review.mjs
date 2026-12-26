@@ -137,7 +137,8 @@ try {
   await screenshot("login-desktop.png");
   await input("input[type=email]", "admin-review@example.invalid");
   await click("인증번호 요청");
-  await body("인증번호");
+  await body("등록된 관리자 이메일이면 인증번호를 보냈습니다.");
+  await screenshot("login-code-desktop.png");
   const emails = (await readFile(resolve(directory, "mailbox.txt"), "utf8"))
     .trim()
     .split(/\r?\n/)
@@ -268,6 +269,10 @@ try {
   await choose("검수 회원 계정 작업", action);
   const statusTitle = action === "ACTIVE" ? "계정 이용 허용" : "계정 이용 정지";
   await body(statusTitle);
+  if (action === "SUSPENDED") {
+    await body("서비스 운영상 필요한 조치");
+    await screenshot("member-suspend-dialog.png");
+  }
   assert(
     await evalPage(
       "!document.querySelector('dialog select option[value=ACTIVE]')",
@@ -337,6 +342,21 @@ try {
     () => evalPage("document.querySelector('.editor')!==null"),
     "notice editor restored",
   );
+  const sessionReads =
+    "performance.getEntriesByType('resource').filter(e=>e.name.endsWith('/api/v1/admin/me')).length";
+  const readsBefore = await evalPage(sessionReads);
+  await evalPage(`(() => {
+    const field = document.querySelector('.editor input');
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    const real = Date.now;
+    Date.now = () => real() + 6 * 60000;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    Date.now = real;
+  })()`);
+  await waitFor(
+    async () => (await evalPage(sessionReads)) === readsBefore + 1,
+    "typing keeps the session active",
+  );
   await click("← 목록으로");
   await expectPath("/notices");
   await evalPage("history.back()");
@@ -345,6 +365,57 @@ try {
   await evalPage("history.forward()");
   await expectPath("/notices");
   await body("공지 작성");
+  // smoke-review.mjs leaves the sample inquiry.
+  await click("대시보드");
+  await body("미완료 문의");
+  await body("PLUS 회원");
+  await evalPage("document.querySelector('button.metric').click()");
+  await expectPath("/inquiries");
+  await waitFor(
+    () =>
+      evalPage(
+        "document.querySelector('.inquiry-status select')?.value==='OPEN'",
+      ),
+    "open inquiries",
+  );
+  await body("검수용 문의입니다.");
+  await click("대시보드");
+  await body("미완료 문의");
+  await click("문의 관리");
+  await expectPath("/inquiries");
+  await body("검수용 문의입니다.");
+  await screenshot("inquiries-desktop.png");
+  await click("기능 건의");
+  await waitFor(
+    () => evalPage("!document.body.innerText.includes('검수용 문의입니다.')"),
+    "inquiry kinds are separate",
+  );
+  await click("전체");
+  await body("검수용 문의입니다.");
+  assert(
+    await evalPage(
+      "document.querySelector('.inquiry-status select').value===''&&![...document.querySelectorAll('td button')].some(b=>b.textContent.trim()==='상세')",
+    ),
+    "Every inquiry is listed by default and opens from its content",
+  );
+  await evalPage("document.querySelector('td .member-link').click()");
+  await body("첨부된 오류");
+  const inquiryPath = await evalPage("location.pathname");
+  await click("답변 주소 보기");
+  await body("member-review@example.invalid");
+  const reopen = await evalPage(
+    "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='처리 시작')",
+  );
+  if (reopen) await click("처리 시작");
+  await body("처리 중");
+  await click("완료 처리");
+  await body("완료 30일 후 문의 내용이 삭제됩니다.");
+  await screenshot("inquiry-detail-desktop.png");
+  await click("다시 처리");
+  await body("처리 중");
+  await click("← 목록으로");
+  await expectPath("/inquiries");
+  await body("검수용 문의입니다.");
   await click("운영 관리");
   await body("DEMO 초기화");
   await screenshot("operations-desktop.png");
@@ -407,6 +478,19 @@ try {
     "audit rows loaded",
   );
   await screenshot("audit-desktop.png");
+  await input("input[placeholder^='예: USER_TIER']", "ADMIN_LOGIN");
+  await click("검색");
+  await waitFor(
+    () =>
+      evalPage(
+        "[...document.querySelectorAll('.audit-table tbody tr')].length>0 && [...document.querySelectorAll('.audit-table tbody tr')].every(row=>row.innerText.includes('관리자 로그인'))",
+      ),
+    "login records filtered",
+  );
+  await click("상세");
+  await body("이메일 인증번호");
+  await screenshot("audit-login-desktop.png");
+  await click("닫기");
   await click("관리자 관리");
   await body("검수 관리자");
   await screenshot("admins-desktop.png");
@@ -419,6 +503,18 @@ try {
   await send("Page.reload");
   await expectPath("/admins");
   await body("검수 관리자");
+  await click("메뉴");
+  await click("문의 관리");
+  await body("검수용 문의입니다.");
+  await screenshot("inquiries-mobile.png");
+  await evalPage("document.querySelector('td .member-link').click()");
+  await expectPath(inquiryPath);
+  await body("첨부된 오류");
+  await screenshot("inquiry-detail-mobile.png");
+  assert(
+    await evalPage("document.documentElement.scrollWidth<=innerWidth"),
+    "Narrow inquiry detail does not overflow viewport",
+  );
   await click("메뉴");
   await click("대시보드");
   await body("서비스 상태");

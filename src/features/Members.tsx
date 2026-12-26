@@ -663,6 +663,11 @@ function MemberTier({
   );
 }
 
+// The server sends these two reasons as they are and every other one as OPERATIONS.
+const suspensionText: Record<string, string> = {
+  POLICY_VIOLATION: "이용약관 위반",
+  USER_REQUEST: "회원 요청",
+};
 function MemberActionDialog({
   user,
   kind,
@@ -853,6 +858,13 @@ function MemberActionDialog({
           value={reason}
           onChange={setReason}
         />
+        {kind === "status" && value === "SUSPENDED" && (
+          <p className="notice">
+            회원이 로그인하면 이용 정지 사유로 “
+            {suspensionText[reason] || "서비스 운영상 필요한 조치"}”가
+            안내됩니다.
+          </p>
+        )}
         {(kind === "role" || kind === "delete") && (
           <div className="reauth">
             <strong>관리자 본인 재인증</strong>

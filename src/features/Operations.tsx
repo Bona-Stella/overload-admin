@@ -17,6 +17,8 @@ type Health = {
   flywayVersion: string;
   totalUsers: number;
   newUsers: number;
+  plusUsers: number;
+  openInquiries: number;
   suspended: number;
   publishedNotices: number;
   demo: null | {
@@ -59,7 +61,11 @@ function HealthPanel({ data }: { data: Health }) {
     </section>
   );
 }
-export function Dashboard() {
+export function Dashboard({
+  showOpenInquiries,
+}: {
+  showOpenInquiries: () => void;
+}) {
   const [data, setData] = useState<Health | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -75,17 +81,30 @@ export function Dashboard() {
         {[
           ["전체 회원", data?.totalUsers, "users"],
           ["오늘 신규 가입", data?.newUsers, "add"],
+          ["PLUS 회원", data?.plusUsers, "plus"],
           ["이용 정지", data?.suspended, "pause"],
+          ["미완료 문의", data?.openInquiries, "inquiries"],
           ["게시 중인 공지", data?.publishedNotices, "notices"],
-        ].map(([label, value, icon]) => (
-          <div className="metric" key={label}>
-            <span className={"metric-icon icon-" + icon} aria-hidden />
-            <span className="metric-label">{label}</span>
-            <strong>
-              {typeof value === "number" ? value.toLocaleString() : "—"}
-            </strong>
-          </div>
-        ))}
+        ].map(([label, value, icon]) => {
+          const content = (
+            <>
+              <span className={"metric-icon icon-" + icon} aria-hidden />
+              <span className="metric-label">{label}</span>
+              <strong>
+                {typeof value === "number" ? value.toLocaleString() : "—"}
+              </strong>
+            </>
+          );
+          return icon === "inquiries" ? (
+            <button className="metric" key={label} onClick={showOpenInquiries}>
+              {content}
+            </button>
+          ) : (
+            <div className="metric" key={label}>
+              {content}
+            </div>
+          );
+        })}
       </div>
       {data && <HealthPanel data={data} />}
     </>

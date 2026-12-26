@@ -14,9 +14,16 @@ const actionLabels: Record<string, string> = {
   ADMIN_ACCESS: "관리자 접근",
   ADMIN_BOOTSTRAP: "최초 관리자 지정",
   ADMIN_LIST: "관리자 목록 조회",
+  ADMIN_LOGIN: "관리자 로그인",
+  ADMIN_LOGOUT: "관리자 로그아웃",
   AUDIT_READ: "활동 기록 조회",
   DASHBOARD_READ: "대시보드 조회",
   DEMO_RESET: "DEMO 초기화",
+  INQUIRY_CONTACT_READ: "문의 답변 주소 조회",
+  INQUIRY_LIST: "문의 목록 조회",
+  INQUIRY_LIST_ACCESS: "문의 목록 열람",
+  INQUIRY_READ: "문의 상세 조회",
+  INQUIRY_STATUS: "문의 상태 변경",
   NOTICE_CREATE: "공지 작성",
   NOTICE_DELETE: "공지 삭제",
   NOTICE_EDIT: "공지 수정",
@@ -35,6 +42,17 @@ const actionLabels: Record<string, string> = {
   USER_SESSIONS: "세션 종료",
   USER_STATUS: "이용 상태 변경",
   USER_TIER: "회원 등급 변경",
+};
+
+const valueLabels: Record<string, string> = {
+  EMAIL_OTP: "이메일 인증번호",
+  GOOGLE: "Google",
+  BUG: "버그 신고",
+  FEATURE: "기능 건의",
+  GENERAL: "일반 문의",
+  RECEIVED: "접수",
+  IN_PROGRESS: "처리 중",
+  DONE: "완료",
 };
 
 function formatId(id: string | null) {
@@ -228,9 +246,17 @@ export function Audit() {
             <dt>사유</dt>
             <dd>{row.reason ? reasons[row.reason] || row.reason : "—"}</dd>
             <dt>이전 값</dt>
-            <dd>{row.beforeValue || "—"}</dd>
-            <dt>변경 값</dt>
-            <dd>{row.afterValue || "—"}</dd>
+            <dd>
+              {row.beforeValue
+                ? valueLabels[row.beforeValue] || row.beforeValue
+                : "—"}
+            </dd>
+            <dt>{row.action === "ADMIN_LOGIN" ? "로그인 방법" : "변경 값"}</dt>
+            <dd>
+              {row.afterValue
+                ? valueLabels[row.afterValue] || row.afterValue
+                : "—"}
+            </dd>
           </dl>
         </Dialog>
       )}

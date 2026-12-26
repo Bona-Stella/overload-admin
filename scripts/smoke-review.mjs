@@ -35,10 +35,15 @@ class Client {
     }
     const text = await response.text();
     const result = text ? JSON.parse(text) : null;
-    assert.equal(
-      response.status,
-      expected,
-      method + " " + path + " " + JSON.stringify(result?.code || ""),
+    assert(
+      [expected].flat().includes(response.status),
+      method +
+        " " +
+        path +
+        " " +
+        response.status +
+        " " +
+        JSON.stringify(result?.code || ""),
     );
     if (path.endsWith("/verify") || path.endsWith("/logout"))
       this.csrf = undefined;
@@ -86,11 +91,25 @@ await admin.call(
   401,
   false,
 );
-await admin.call(
+// A non-operator address receives the ordinary answer, but no mail is sent.
+const outsider = "outsider-" + randomUUID().slice(0, 8) + "@example.invalid";
+const decoy = await admin.call(
   "/auth/email-otp/request",
   "POST",
-  { email: "member-review@example.invalid" },
-  403,
+  { email: outsider },
+  202,
+);
+assert(!(await readFile(mailbox, "utf8")).includes(outsider));
+await admin.call(
+  "/auth/email-otp/verify",
+  "POST",
+  {
+    email: outsider,
+    challengeId: decoy.challengeId,
+    code: "000000",
+    deviceId: randomUUID(),
+  },
+  401,
 );
 await login(admin, "admin-review@example.invalid");
 const me = await admin.call("/me");
@@ -98,12 +117,37 @@ assert.equal(me.role, "SUPER_ADMIN");
 assert(admin.cookies.has("OVERLOAD_ADMIN_SESSION"));
 const dashboard = await admin.call("/dashboard");
 assert(dashboard.totalUsers >= 2);
+assert(Number.isInteger(dashboard.plusUsers));
+assert(Number.isInteger(dashboard.openInquiries));
 console.log("PASS admin OTP / separate session / dashboard");
 const user = new Client(userUrl);
 await login(user, "member-review@example.invalid");
 assert(user.cookies.has("SESSION"));
 const ordinary = await user.call("/auth/session");
 assert.equal(ordinary.tier, "FREE");
+// Kept for the browser review. Repeated runs stop at the open inquiry limit.
+await user.call(
+  "/support/inquiries",
+  "POST",
+  {
+    requestId: randomUUID(),
+    expectedUserId: ordinary.userId,
+    kind: "BUG",
+    body: "검수용 문의입니다.\n세트를 저장하면 오류 안내가 나타납니다.",
+    appVersion: "0.15.76",
+    execution: "standalone",
+    error: {
+      title: "서비스가 요청을 처리하지 못했어요.",
+      errorCode: "HTTP",
+      event: "client.http.failed",
+      occurredAt: new Date().toISOString(),
+      feature: "운동",
+      status: 500,
+      requestId: randomUUID(),
+    },
+  },
+  [201, 429],
+);
 const forged = new Client(adminUrl, true);
 forged.cookies.set("OVERLOAD_ADMIN_SESSION", user.cookies.get("SESSION"));
 await forged.call("/me", "GET", undefined, 401);
@@ -167,6 +211,40 @@ await login(reader, invitedEmail, true);
 const readerSession = await reader.call("/auth/session");
 assert.equal(readerSession.tier, "FREE");
 console.log("PASS invitation accepted / actual OTP signup");
+const question = {
+  requestId: randomUUID(),
+  expectedUserId: readerSession.userId,
+  kind: "GENERAL",
+  body: "문의 접수 확인",
+};
+const receipt = await reader.call("/support/inquiries", "POST", question, 201);
+assert.deepEqual(
+  await reader.call("/support/inquiries", "POST", question, 201),
+  receipt,
+);
+await reader.call(
+  "/support/inquiries",
+  "POST",
+  { ...question, requestId: randomUUID() },
+  429,
+);
+const inquiryPath = "/inquiries/" + question.requestId;
+const waiting = await admin.call("/inquiries?kind=GENERAL&status=OPEN");
+assert(waiting.items.some((item) => item.id === question.requestId));
+assert.equal((await admin.call(inquiryPath)).body, question.body);
+assert.equal((await admin.call(inquiryPath + "/contact")).email, invitedEmail);
+const answered = await admin.call(inquiryPath + "/status", "PUT", {
+  expected: "RECEIVED",
+  value: "DONE",
+});
+assert(answered.completedAt);
+await admin.call(
+  inquiryPath + "/status",
+  "PUT",
+  { expected: "RECEIVED", value: "DONE" },
+  409,
+);
+console.log("PASS inquiry submit / repeat / limit / read / contact / complete");
 const draft = {
   requestId: randomUUID(),
   title: "관리자 검수 공지",
@@ -266,6 +344,7 @@ assert.equal(
   0,
 );
 await reader.call("/auth/session", "GET", undefined, 401);
+await admin.call(inquiryPath, "GET", undefined, 404);
 console.log(
   "PASS isolated account deletion / same request result / session revocation",
 );
@@ -275,7 +354,10 @@ assert(
 );
 assert(audit.items.some((x) => x.action === "NOTICE_PUBLISH"));
 const operations = await admin.call("/operations");
-assert.equal(operations.flywayVersion, "85");
+assert.equal(operations.flywayVersion, "88");
+assert(
+  audit.items.some((x) => x.action === "ADMIN_LOGIN" && x.result === "SUCCESS"),
+);
 await admin.call("/auth/logout", "POST", undefined, 204);
 await admin.call("/me", "GET", undefined, 401);
 console.log("PASS invitation accepted / audit / operation summary / logout");

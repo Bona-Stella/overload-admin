@@ -15,12 +15,14 @@ PowerShell 터미널에서 Java 25 및 Docker Desktop이 준비된 상태로 다
 ```powershell
 npm ci
 npm run build
-.\scripts\review.ps1
+.\scripts\review.ps1 -Server <검수할 overload-server 경로>
 ```
+
+`-Server`는 필수다. 여러 작업이 서버 저장소를 나눠 쓰므로 검수할 체크아웃을 직접 지정한다. 2차 배포 관리자 작업의 경로는 `..\overload-admin-work\overload-server`다.
 
 Spring 준비 후 별도 터미널에서 DEMO 비웹 워커를 실행하고 ADMIN_REVIEW_DEMO 결과를 확인한다.
 ```powershell
-.\scripts\review.ps1 -Worker
+.\scripts\review.ps1 -Server <검수할 overload-server 경로> -Worker
 ```
 
 또 다른 터미널에서 관리자 앱을 실행한다.
@@ -45,7 +47,7 @@ Get-Content .review/mailbox.txt | Where-Object { $_ -like 'admin-review@example.
 
 서버의 `OVERLOAD_ADMIN_ORIGIN`은 정확한 관리자 외부 출처다. 비어 있으면 관리 경로가 닫힌다. 가입 안내 링크는 `OVERLOAD_ADMIN_SIGNUP_URL`에 기존 사용자 가입 화면의 주소를 지정한다. Google을 활성화하려면 기존 OIDC 설정과 별도로 `OVERLOAD_ADMIN_GOOGLE_ENABLED=true`를 지정하고 관리자 호스트의 `/api/v1/admin/auth/google/callback`을 공급자에 등록한다. 관리자 DEMO 실행은 별도 워커와 웹 서버에서 `OVERLOAD_ADMIN_DEMO_RESET_ENABLED=true`를 사용하며 워커 상태가 확인되어야 한다.
 
-쿠키 `OVERLOAD_ADMIN_SESSION`은 관리자 API 경로를 사용하고 일반 사용자 `SESSION`과 구별된다. 세션 멤버십에도 관리자 인증 범위를 기록하며 쿠키 이름만 바꾸어 관리 API를 호출할 수 없다. 관리 UI에 Service Worker 또는 브라우저 영구 사용자 데이터 저장소를 사용하지 않는다.
+쿠키 `OVERLOAD_ADMIN_SESSION`은 관리자 API 경로를 사용하고 일반 사용자 `SESSION`과 구별된다. 세션 멤버십에도 관리자 인증 범위를 기록하며 쿠키 이름만 바꾸어 관리 API를 호출할 수 없다. 관리자 세션은 로그인 후 12시간 또는 30분 미사용 시 끝난다. 화면에서 입력하는 동안에는 최대 5분에 한 번 `/me`를 호출해 작성 중인 내용이 미사용으로 끊기지 않게 한다. 문의 관리는 회원이 앱에서 보낸 문의를 유형별로 보여 준다. 답변은 운영자의 메일 앱에서 보낸다. 관리 UI에 Service Worker 또는 브라우저 영구 사용자 데이터 저장소를 사용하지 않는다.
 
 최초 운영자 준비는 서버의 [관리 API 문서](../overload-server/docs/api/admin.md)를 적용한다. 운영 계정을 준비하거나 운영 환경에 배포하기 전에는 데이터·권한·감사 보관과 프록시 경계를 확인한다.
 

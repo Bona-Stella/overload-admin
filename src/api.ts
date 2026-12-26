@@ -58,12 +58,18 @@ export function message(error: unknown) {
             "관리자 본인의 최근 이메일 인증이 필요합니다.",
           REAUTH_EMAIL_REQUIRED: "대표 이메일을 등록해야 합니다.",
           OTP_INVALID: "인증번호를 확인해 주세요.",
+          OTP_RATE_LIMITED:
+            "인증 요청이 많습니다. 잠시 후 다시 시도해 주세요.",
+          OTP_UNAVAILABLE:
+            "인증번호를 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.",
           ALREADY_REGISTERED: "이미 가입한 이메일입니다.",
           INVITATION_LIMIT: "초대 발송 제한에 도달했습니다.",
           INVITATION_UNCONFIRMED:
             "발송 결과 미확인. 같은 요청으로 상태를 확인하세요.",
           INVITATION_UNAVAILABLE: "가입 안내 발송 설정을 확인해 주세요.",
           INVALID_REQUEST: "입력값을 확인해 주세요.",
+          NOT_FOUND: "대상을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.",
+          CONTACT_UNAVAILABLE: "답변할 수 있는 이메일이 없는 계정입니다.",
         } as Record<string, string>
       )[error.code] || `요청 실패 (${error.status} · ${error.code})`
     );
@@ -103,6 +109,29 @@ export type Notice = {
   termsVersion: string | null;
   privacyVersion: string | null;
   everPublished: boolean;
+};
+export type InquiryStatus = "RECEIVED" | "IN_PROGRESS" | "DONE";
+export type InquiryItem = {
+  id: string;
+  userId: string;
+  kind: string;
+  excerpt: string;
+  hasError: boolean;
+  appVersion: string | null;
+  status: InquiryStatus;
+  createdAt: string;
+};
+export type Inquiry = {
+  id: string;
+  userId: string;
+  kind: string;
+  body: string;
+  appVersion: string | null;
+  execution: string | null;
+  error: Record<string, string | number> | null;
+  status: InquiryStatus;
+  createdAt: string;
+  completedAt: string | null;
 };
 export const roleText = {
   USER: "일반 회원",

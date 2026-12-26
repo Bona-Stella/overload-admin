@@ -4,6 +4,7 @@ const menus = [
   "dashboard",
   "users",
   "notices",
+  "inquiries",
   "operations",
   "audit",
   "admins",
@@ -16,7 +17,10 @@ export function readRoute(path: string) {
   const menu = menus.find((item) => item === parts[0]) || "dashboard";
   const detail =
     parts.length === 2 &&
-    (((menu === "users" || menu === "admins" || menu === "notices") &&
+    (((menu === "users" ||
+      menu === "admins" ||
+      menu === "notices" ||
+      menu === "inquiries") &&
       uuid.test(parts[1])) ||
       (menu === "notices" && parts[1] === "new"))
       ? parts[1]
