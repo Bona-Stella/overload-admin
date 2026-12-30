@@ -354,7 +354,7 @@ assert(
 );
 assert(audit.items.some((x) => x.action === "NOTICE_PUBLISH"));
 const operations = await admin.call("/operations");
-assert.equal(operations.flywayVersion, "89");
+assert.equal(operations.flywayVersion, "91");
 assert(
   audit.items.some((x) => x.action === "ADMIN_LOGIN" && x.result === "SUCCESS"),
 );
