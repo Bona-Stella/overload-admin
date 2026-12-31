@@ -67,7 +67,7 @@ docker rm --force --volumes overload-admin-review
 
 ## 배포 구성
 
-관리자 앱은 2차 배포에 함께 나가며 VPN에서만 접속하는 주소를 쓴다. 주소와 배포 파일은 아직 없다. 서버 설정은 서버 저장소의 `deploy/production/CI-HANDOFF.md` "관리자 앱" 절을 따른다.
+관리자 앱은 2차 배포에 함께 나가며 VPN에서만 접속하는 `https://overload.vpn.comma.my`를 쓴다. 이미지, 프록시 설정과 확인 순서는 [배포 안내](docs/deployment.md)에 있다. 서버 설정은 서버 저장소의 `deploy/production/CI-HANDOFF.md` "관리자 앱" 절을 따른다.
 
 - `npm run build` 결과는 `dist/`다. 화면 위쪽의 환경 이름은 빌드할 때 `OVERLOAD_ADMIN_ENVIRONMENT`로 정하며, 지정하지 않으면 운영 빌드에도 `로컬 검수`로 표시된다.
 - 관리자 전용 HTTPS 호스트가 정적 파일과 `/api/v1/admin/*`만 같은 출처로 제공한다. API가 아닌 경로는 `index.html`로 응답한다. 사용자 호스트에서는 관리자 경로를 차단한다.
