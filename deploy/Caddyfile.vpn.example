@@ -1,0 +1,26 @@
+# Import inside the VPN-only HTTPS site for https://overload.vpn.comma.my.
+# The argument is the client IP that site has confirmed, for example {remote_host}.
+# SPRING_UPSTREAM and ADMIN_UPSTREAM are private addresses. AUTH_TRUSTED_PROXY_IPS must hold this proxy.
+header Strict-Transport-Security "max-age=31536000"
+
+@admin_api path /api/v1/admin/*
+handle @admin_api {
+	request_body {
+		max_size 6000000
+	}
+	reverse_proxy {$SPRING_UPSTREAM} {
+		header_up X-Overload-Client-IP {args[0]}
+		header_up -CF-Connecting-IP
+		header_up -X-Real-IP
+		header_up -Forwarded
+		header_up -X-Overload-Management-Key
+		header_down Cache-Control "no-store"
+	}
+}
+
+handle {
+	reverse_proxy {$ADMIN_UPSTREAM} {
+		header_up -Cookie
+		header_up -Authorization
+	}
+}

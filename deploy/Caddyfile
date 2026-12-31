@@ -1,0 +1,53 @@
+{
+	admin off
+	persist_config off
+	auto_https off
+}
+
+(admin_headers) {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		X-Robots-Tag "noindex, nofollow"
+		Referrer-Policy no-referrer
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+	}
+}
+
+:8080 {
+	root * /srv/admin
+	encode zstd gzip
+	import admin_headers
+
+	# The VPN site sends /api/v1/admin/* to Spring. Nothing under /api belongs to this container.
+	@private path /api /api/* /.* /*/.*
+	handle @private {
+		error 404
+	}
+
+	@hashed {
+		path /assets/*
+		file
+	}
+	handle @hashed {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+	handle /assets/* {
+		error 404
+	}
+
+	handle {
+		header Cache-Control no-cache
+		try_files {path} /index.html
+		file_server
+	}
+
+	handle_errors {
+		import admin_headers
+		header Cache-Control no-store
+		respond "{err.status_text}" {err.status_code}
+	}
+}

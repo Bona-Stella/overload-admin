@@ -1,0 +1,16 @@
+# HOMELAB registration example. No public port, database or backend connection.
+services:
+  overload-admin:
+    image: ${OVERLOAD_ADMIN_IMAGE:?set approved GHCR image with digest}
+    platform: linux/amd64
+    user: "65532:65532"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks: [admin_edge]
+
+networks:
+  admin_edge:
+    external: true
+    name: ${OVERLOAD_ADMIN_NETWORK:?set the network of the VPN-only proxy}
