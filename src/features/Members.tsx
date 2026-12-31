@@ -286,7 +286,7 @@ export function Members({
                           )}
                         </td>
                         <td data-label="등급">
-                          {!managers && permissions.allowed ? (
+                          {!managers && permissions.tier ? (
                             <MemberTier
                               user={u}
                               onUpdate={(member) => {
@@ -492,7 +492,7 @@ function UserDetail({
 }) {
   const [kind, setKind] = useState("");
   const [error, setError] = useState("");
-  const { reserved, superAdmin, otherAdmin, general, allowed } =
+  const { reserved, superAdmin, otherAdmin, general, allowed, tier } =
     memberPermissions(user, operator);
   function open(action: string) {
     setKind(action);
@@ -542,7 +542,7 @@ function UserDetail({
           <dd>{formatTime(user.createdAt)}</dd>
           <dt>회원 등급</dt>
           <dd>
-            {allowed ? (
+            {tier ? (
               <MemberTier
                 user={user}
                 onUpdate={onUpdate}
@@ -612,12 +612,14 @@ function memberPermissions(user: User, operator: Operator) {
   const superAdmin = operator.role === "SUPER_ADMIN";
   const otherAdmin = user.role !== "USER";
   const general = !reserved && (!otherAdmin || superAdmin);
+  const allowed = general && user.id !== operator.id;
   return {
     reserved,
     superAdmin,
     otherAdmin,
     general,
-    allowed: general && user.id !== operator.id,
+    allowed,
+    tier: allowed && superAdmin,
   };
 }
 
